@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "591768642560",
+    "project_id": "smartshop-60094",
+    "storage_bucket": "smartshop-60094.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:591768642560:android:6fec46b372eb2237af64e5",
+        "android_client_info": {
+          "package_name": "com.tp.SmartShop"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB6-ElyqV-0SCcMDlxDjTYn02T-mTCm2BM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
