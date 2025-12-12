@@ -59,16 +59,10 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
-    // ✅ Firebase: BoM (only once)
     implementation(platform("com.google.firebase:firebase-bom:34.6.0"))
 
-    // Firebase Analytics (optional but fine)
     implementation("com.google.firebase:firebase-analytics")
 
     implementation("com.google.firebase:firebase-auth")
 
-    // Later you can add others if needed:
-    // implementation("com.google.firebase:firebase-firestore")
-    // implementation("com.google.firebase:firebase-database")
-    // implementation("com.google.firebase:firebase-storage")
 }

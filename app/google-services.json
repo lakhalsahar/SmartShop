@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:591768642560:android:9a38f62356f7a337af64e5",
+        "android_client_info": {
+          "package_name": "com.example.smartshop"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB6-ElyqV-0SCcMDlxDjTYn02T-mTCm2BM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:591768642560:android:6fec46b372eb2237af64e5",
         "android_client_info": {
           "package_name": "com.tp.SmartShop"
