@@ -1,5 +1,6 @@
 package com.example.smartshop.ui.theme
 
+import android.app.Application
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,29 +14,37 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartshop.R
 import com.example.smartshop.data.Product
-import com.example.smartshop.data.ProductRepository
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen() {
+    val app = LocalContext.current.applicationContext as Application
 
-    val products = remember {
-        mutableStateListOf<Product>().apply {
-            addAll(ProductRepository.getInitialProducts())
-        }
-    }
+    val vm: ProductViewModel = viewModel(
+        factory = ViewModelProvider.AndroidViewModelFactory(app)
+    )
+
+    LaunchedEffect(Unit) { vm.seedIfEmpty() }
+
+    val products by vm.products.collectAsState()
+    var showAddDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // small logo
                         Image(
                             painter = painterResource(id = R.drawable.logo),
                             contentDescription = "Green Market Logo",
@@ -51,7 +60,7 @@ fun HomeScreen() {
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { /* ouvrir l'écran d'ajout - à faire plus tard */ },
+                onClick = { showAddDialog = true },
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Ajouter un produit")
@@ -65,7 +74,6 @@ fun HomeScreen() {
                 .padding(16.dp)
                 .fillMaxSize()
         ) {
-
             Text(
                 text = "Produits disponibles",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
@@ -76,11 +84,29 @@ fun HomeScreen() {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(products) { product ->
-                    ProductCard(product)
+                items(products, key = { it.id }) { product ->
+                    ProductCard(product = product)
                 }
             }
         }
+    }
+
+    if (showAddDialog) {
+        AddProductDialog(
+            onDismiss = { showAddDialog = false },
+            onAdd = { name, q, p ->
+                vm.add(
+                    Product(
+                        id = 0,
+                        name = name,
+                        quantity = q,
+                        price = p,
+                        imageResId = null
+                    )
+                )
+                showAddDialog = false
+            }
+        )
     }
 }
 
@@ -97,7 +123,6 @@ fun ProductCard(product: Product) {
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
             Box(
                 modifier = Modifier
                     .size(72.dp)
@@ -111,7 +136,6 @@ fun ProductCard(product: Product) {
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    // placeholder background while you don’t have real pictures
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,
                         modifier = Modifier.fillMaxSize(),
@@ -122,7 +146,7 @@ fun ProductCard(product: Product) {
                             modifier = Modifier.fillMaxSize()
                         ) {
                             Text(
-                                text = product.name.take(1), // first letter
+                                text = product.name.take(1),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
@@ -133,9 +157,7 @@ fun ProductCard(product: Product) {
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = product.name,
                     style = MaterialTheme.typography.titleMedium,
@@ -147,4 +169,51 @@ fun ProductCard(product: Product) {
             }
         }
     }
+}
+
+@Composable
+fun AddProductDialog(
+    onDismiss: () -> Unit,
+    onAdd: (name: String, quantity: Int, price: Double) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var quantityText by remember { mutableStateOf("") }
+    var priceText by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Ajouter un produit") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nom") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = quantityText,
+                    onValueChange = { quantityText = it },
+                    label = { Text("Quantité") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = priceText,
+                    onValueChange = { priceText = it },
+                    label = { Text("Prix (DT)") },
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val q = quantityText.toIntOrNull() ?: 0
+                val p = priceText.toDoubleOrNull() ?: 0.0
+                onAdd(name.trim(), q, p)
+            }) { Text("Ajouter") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Annuler") }
+        }
+    )
 }

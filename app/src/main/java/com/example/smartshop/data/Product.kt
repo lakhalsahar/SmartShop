@@ -1,13 +1,15 @@
 package com.example.smartshop.data
 
-import androidx.annotation.DrawableRes
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 
+@Entity(tableName = "products")
 data class Product(
-    val id: Long,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val quantity: Int,
     val price: Double,
-    @DrawableRes val imageResId: Int? = null
+    val imageResId: Int? = null
 ) {
     val totalValue: Double
         get() = quantity * price
