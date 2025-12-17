@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen() {
@@ -39,6 +40,7 @@ fun HomeScreen() {
 
     val products by vm.products.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
+    var editTarget by remember { mutableStateOf<Product?>(null) }
 
     Scaffold(
         topBar = {
@@ -85,7 +87,12 @@ fun HomeScreen() {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(products, key = { it.id }) { product ->
-                    ProductCard(product = product)
+                    ProductCard(
+                        product = product,
+                        onDelete = { vm.delete(product) },
+                        onEdit = { editTarget = product }
+                    )
+
                 }
             }
         }
@@ -108,10 +115,26 @@ fun HomeScreen() {
             }
         )
     }
+    editTarget?.let { p ->
+        EditProductDialog(
+            product = p,
+            onDismiss = { editTarget = null },
+            onSave = { updated ->
+                vm.update(updated)
+                editTarget = null
+            }
+        )
+    }
+
 }
 
 @Composable
-fun ProductCard(product: Product) {
+fun ProductCard(
+    product: Product,
+    onDelete: () -> Unit,
+    onEdit: () -> Unit
+)
+{
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -167,6 +190,15 @@ fun ProductCard(product: Product) {
                 Text("Quantité : ${product.quantity}")
                 Text("Prix : ${product.price} DT")
             }
+            Row {
+                IconButton(onClick = onEdit) {
+                    Icon(Icons.Default.Edit, contentDescription = "Modifier")
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = "Supprimer")
+                }
+            }
+
         }
     }
 }
@@ -217,3 +249,34 @@ fun AddProductDialog(
         }
     )
 }
+@Composable
+fun EditProductDialog(
+    product: Product,
+    onDismiss: () -> Unit,
+    onSave: (Product) -> Unit
+) {
+    var name by remember { mutableStateOf(product.name) }
+    var quantityText by remember { mutableStateOf(product.quantity.toString()) }
+    var priceText by remember { mutableStateOf(product.price.toString()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Modifier le produit") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nom") })
+                OutlinedTextField(value = quantityText, onValueChange = { quantityText = it }, label = { Text("Quantité") })
+                OutlinedTextField(value = priceText, onValueChange = { priceText = it }, label = { Text("Prix (DT)") })
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val q = quantityText.toIntOrNull() ?: product.quantity
+                val p = priceText.toDoubleOrNull() ?: product.price
+                onSave(product.copy(name = name.trim(), quantity = q, price = p))
+            }) { Text("Enregistrer") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
+    )
+}
+

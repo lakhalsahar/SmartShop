@@ -17,4 +17,8 @@ interface ProductDao {
 
     @Delete
     suspend fun delete(product: Product)
+
+    @Query("SELECT COUNT(*) FROM products")
+    suspend fun count(): Int
+
 }

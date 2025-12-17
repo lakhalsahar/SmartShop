@@ -25,11 +25,12 @@ class ProductViewModel(app: Application) : AndroidViewModel(app) {
 
     fun seedIfEmpty() {
         viewModelScope.launch {
-            if (products.value.isEmpty()) {
-                InitialProducts.list().forEach { repo.add(it) }
+            if (repo.count() == 0) {
+                InitialProducts.list().forEach { repo.add(it.copy(id = 0)) }
             }
         }
     }
+
 
     fun add(product: Product) {
         viewModelScope.launch { repo.add(product) }
@@ -38,4 +39,8 @@ class ProductViewModel(app: Application) : AndroidViewModel(app) {
     fun delete(product: Product) {
         viewModelScope.launch { repo.delete(product) }
     }
+    fun update(product: Product) {
+        viewModelScope.launch { repo.update(product) }
+    }
+
 }
