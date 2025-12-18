@@ -21,4 +21,10 @@ interface ProductDao {
     @Query("SELECT COUNT(*) FROM products")
     suspend fun count(): Int
 
+    @Query("SELECT * FROM products WHERE remoteId = :remoteId LIMIT 1")
+    suspend fun getByRemoteId(remoteId: String): Product?
+
+    @Query("DELETE FROM products WHERE remoteId = :remoteId")
+    suspend fun deleteByRemoteId(remoteId: String)
+
 }

@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,10 +24,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartshop.R
 import com.example.smartshop.data.Product
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,11 +34,17 @@ fun HomeScreen() {
         factory = ViewModelProvider.AndroidViewModelFactory(app)
     )
 
-    LaunchedEffect(Unit) { vm.seedIfEmpty() }
-
     val products by vm.products.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf<Product?>(null) }
+
+    val totalQuantity = products.sumOf { it.quantity }
+    val totalValue = products.sumOf { it.quantity * it.price }
+
+    LaunchedEffect(Unit) {
+        vm.seedIfEmpty()
+        vm.startCloudSync()
+    }
 
     Scaffold(
         topBar = {
@@ -75,7 +79,64 @@ fun HomeScreen() {
                 .padding(padding)
                 .padding(16.dp)
                 .fillMaxSize()
-        ) {
+
+        )
+        {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                ),
+                elevation = CardDefaults.cardElevation(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    Column {
+                        Text(
+                            text = "Total produits",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = totalQuantity.toString(),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Divider(
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f),
+                        modifier = Modifier
+                            .height(35.dp)
+                            .width(1.dp)
+                    )
+
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = "Valeur stock",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "%.2f DT".format(totalValue),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
             Text(
                 text = "Produits disponibles",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
@@ -92,7 +153,6 @@ fun HomeScreen() {
                         onDelete = { vm.delete(product) },
                         onEdit = { editTarget = product }
                     )
-
                 }
             }
         }
@@ -115,6 +175,7 @@ fun HomeScreen() {
             }
         )
     }
+
     editTarget?.let { p ->
         EditProductDialog(
             product = p,
@@ -125,7 +186,6 @@ fun HomeScreen() {
             }
         )
     }
-
 }
 
 @Composable
@@ -133,8 +193,7 @@ fun ProductCard(
     product: Product,
     onDelete: () -> Unit,
     onEdit: () -> Unit
-)
-{
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -190,6 +249,7 @@ fun ProductCard(
                 Text("Quantité : ${product.quantity}")
                 Text("Prix : ${product.price} DT")
             }
+
             Row {
                 IconButton(onClick = onEdit) {
                     Icon(Icons.Default.Edit, contentDescription = "Modifier")
@@ -198,7 +258,6 @@ fun ProductCard(
                     Icon(Icons.Default.Delete, contentDescription = "Supprimer")
                 }
             }
-
         }
     }
 }
@@ -217,24 +276,9 @@ fun AddProductDialog(
         title = { Text("Ajouter un produit") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Nom") },
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = quantityText,
-                    onValueChange = { quantityText = it },
-                    label = { Text("Quantité") },
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = priceText,
-                    onValueChange = { priceText = it },
-                    label = { Text("Prix (DT)") },
-                    singleLine = true
-                )
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nom") })
+                OutlinedTextField(value = quantityText, onValueChange = { quantityText = it }, label = { Text("Quantité") })
+                OutlinedTextField(value = priceText, onValueChange = { priceText = it }, label = { Text("Prix (DT)") })
             }
         },
         confirmButton = {
@@ -244,11 +288,10 @@ fun AddProductDialog(
                 onAdd(name.trim(), q, p)
             }) { Text("Ajouter") }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Annuler") }
-        }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
     )
 }
+
 @Composable
 fun EditProductDialog(
     product: Product,
@@ -279,4 +322,3 @@ fun EditProductDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
     )
 }
-

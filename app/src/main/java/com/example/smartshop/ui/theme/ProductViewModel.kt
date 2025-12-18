@@ -4,9 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.smartshop.data.AppDatabase
+import com.example.smartshop.data.InitialProducts
 import com.example.smartshop.data.Product
 import com.example.smartshop.data.ProductRepository
-import com.example.smartshop.data.InitialProducts
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -26,21 +26,27 @@ class ProductViewModel(app: Application) : AndroidViewModel(app) {
     fun seedIfEmpty() {
         viewModelScope.launch {
             if (repo.count() == 0) {
-                InitialProducts.list().forEach { repo.add(it.copy(id = 0)) }
+                InitialProducts.list().forEach { initial ->
+                    repo.addAndSync(initial.copy(id = 0))
+                }
             }
         }
     }
 
+    fun startCloudSync() {
+        repo.startRealtimeSync()
+    }
 
     fun add(product: Product) {
-        viewModelScope.launch { repo.add(product) }
+        viewModelScope.launch { repo.addAndSync(product) }
+    }
+
+    fun update(product: Product) {
+        viewModelScope.launch { repo.updateAndSync(product) }
     }
 
     fun delete(product: Product) {
-        viewModelScope.launch { repo.delete(product) }
-    }
-    fun update(product: Product) {
-        viewModelScope.launch { repo.update(product) }
+        viewModelScope.launch { repo.deleteAndSync(product) }
     }
 
 }
